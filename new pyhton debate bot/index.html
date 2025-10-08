@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debate Bot</title>
+    <style>
+        /* === Page Background === */
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', 'Arial', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            background-attachment: fixed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* Animated background overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            width: 120%;
+            height: 120%;
+            top: -10%;
+            left: -10%;
+            background: radial-gradient(circle at 20% 20%, rgba(255,255,255,0.08) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(255,255,255,0.05) 0%, transparent 50%);
+            animation: float 10s ease-in-out infinite alternate;
+            z-index: 0;
+        }
+
+        @keyframes float {
+            from { transform: translateY(0px); }
+            to { transform: translateY(-20px); }
+        }
+
+        /* === Main Container === */
+        .chat-card {
+            position: relative;
+            z-index: 2;
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+            padding: 38px 32px;
+            width: 90%;
+            max-width: 500px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .chat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 18px;
+        }
+
+        label, select, input {
+            font-size: 1rem;
+        }
+
+        .row {
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* === Chat Area === */
+        #chatbox {
+            background: #f7f8fc;
+            border-radius: 10px;
+            border: 1px solid #e0e0ea;
+            min-height: 200px;
+            max-height: 280px;
+            padding: 14px;
+            overflow-y: auto;
+            margin-bottom: 10px;
+        }
+
+        .chat-message {
+            margin-bottom: 10px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            max-width: 85%;
+            word-break: break-word;
+        }
+
+        .user-message {
+            background: #e1f0ff;
+            align-self: flex-end;
+            text-align: right;
+            margin-left: auto;
+        }
+
+        .bot-message {
+            background: #ffeaea;
+            align-self: flex-start;
+        }
+
+        .system-message {
+            background: #f0f8e8;
+            color: #2d5a2d;
+            text-align: center;
+            font-style: italic;
+        }
+
+        /* === Input and Buttons === */
+        #user_input {
+            width: 60%;
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        button {
+            background: #007bfc;
+            color: #fff;
+            border: none;
+            padding: 8px 16px;
+            font-size: 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: 0.2s ease-in-out;
+            flex: 1;
+        }
+
+        button:hover:not(:disabled) {
+            background: #005dcb;
+        }
+
+        button:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .complete-btn {
+            background: #28a745;
+        }
+
+        .complete-btn:hover:not(:disabled) {
+            background: #218838;
+        }
+
+        .reset-btn {
+            background: #dc3545;
+        }
+
+        .reset-btn:hover:not(:disabled) {
+            background: #c82333;
+        }
+
+        .history-btn {
+            background: #6c757d;
+        }
+
+        .history-btn:hover:not(:disabled) {
+            background: #5a6268;
+        }
+
+        /* === Status Display === */
+        .status-bar {
+            background: #f8f9fa;
+            border-radius: 5px;
+            padding: 8px;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        /* === Rating Display === */
+        .rating-display {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .rating-score {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #856404;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .rating-explanation {
+            font-size: 0.9rem;
+            color: #856404;
+            line-height: 1.4;
+        }
+
+        /* === History Modal === */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 5% auto;
+            padding: 20px;
+            border: none;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 600px;
+            max-height: 80%;
+            overflow-y: auto;
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: black;
+        }
+
+        .debate-item {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f9f9f9;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .chat-card {
+                padding: 25px 20px;
+                max-width: 95%;
+            }
+            #user_input {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+            .button-group {
+                flex-direction: column;
+            }
+            .row {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .row > * {
+                margin-bottom: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-card">
+        <h1>💬 Debate Bot Enhanced</h1>
+
+        <div class="row">
+            <label>Topic:</label>
+            <input type="text" id="topic" value="Social media effects" />
+        </div>
+        <div class="row">
+            <label>Bot stance:</label>
+            <select id="bot_stance">
+                <option value="For">For</option>
+                <option value="Against">Against</option>
+            </select>
+            <label>Your stance:</label>
+            <select id="user_stance">
+                <option value="Against">Against</option>
+                <option value="For">For</option>
+            </select>
+        </div>
+
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <span id="status">Ready to debate</span> | 
+            <span id="turn-counter">Turns: 0</span>
+        </div>
+
+        <!-- Rating Display -->
+        <div id="rating-display" class="rating-display">
+            <div class="rating-score" id="rating-score"></div>
+            <div class="rating-explanation" id="rating-explanation"></div>
+        </div>
+
+        <div id="chatbox"></div>
+
+        <div style="display: flex; margin-bottom: 10px;">
+            <input type="text" id="user_input" placeholder="Type your argument..." />
+            <button onclick="sendMessage()" id="send-btn">Send</button>
+        </div>
+
+        <div class="button-group">
+            <button onclick="completeDebate()" class="complete-btn" id="complete-btn" disabled>
+                Complete Debate
+            </button>
+            <button onclick="resetDebate()" class="reset-btn" id="reset-btn">
+                Reset
+            </button>
+            <button onclick="showHistory()" class="history-btn" id="history-btn">
+                History
+            </button>
+        </div>
+    </div>
+
+    <!-- History Modal -->
+    <div id="historyModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeHistory()">&times;</span>
+            <h2>Debate History</h2>
+            <div id="history-content">
+                Loading...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let turnCount = 0;
+
+        async function sendMessage() {
+            const userInput = document.getElementById('user_input').value.trim();
+            const topic = document.getElementById('topic').value;
+            const bot_stance = document.getElementById('bot_stance').value;
+            const user_stance = document.getElementById('user_stance').value;
+
+            if (!userInput) {
+                alert('Please enter your argument.');
+                return;
+            }
+
+            // Hide rating if visible
+            document.getElementById('rating-display').style.display = 'none';
+
+            addMessage('You', userInput, 'user-message');
+            document.getElementById('user_input').value = '';
+
+            const sendBtn = document.getElementById('send-btn');
+            sendBtn.disabled = true;
+            sendBtn.textContent = "Thinking...";
+
+            updateStatus("Bot is thinking...");
+
+            try {
+                const response = await fetch('/debate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ user_input: userInput, topic, bot_stance, user_stance })
+                });
+                const data = await response.json();
+
+                if (data.error) {
+                    addMessage('System', "⚠️ " + data.error, 'system-message');
+                } else {
+                    addMessage('Bot', data.bot_response, 'bot-message');
+                    turnCount = data.turn_count || turnCount + 1;
+                    updateTurnCounter();
+
+                    // Enable complete button after at least 2 turns
+                    if (turnCount >= 2) {
+                        document.getElementById('complete-btn').disabled = false;
+                    }
+                }
+            } catch (error) {
+                addMessage('System', "⚠️ Network error, try again later.", 'system-message');
+            }
+
+            sendBtn.disabled = false;
+            sendBtn.textContent = "Send";
+            updateStatus("Your turn");
+        }
+
+        async function completeDebate() {
+            if (turnCount < 2) {
+                alert('Please have at least 2 exchanges before completing the debate.');
+                return;
+            }
+
+            const completeBtn = document.getElementById('complete-btn');
+            completeBtn.disabled = true;
+            completeBtn.textContent = "Completing...";
+
+            updateStatus("Analyzing debate...");
+
+            try {
+                const response = await fetch('/complete_debate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({})
+                });
+                const data = await response.json();
+
+                if (data.error) {
+                    addMessage('System', "⚠️ " + data.error, 'system-message');
+                } else {
+                    // Display rating
+                    showRating(data.rating, data.explanation);
+                    addMessage('System', `🎉 ${data.message} Your debate ID: ${data.debate_id}`, 'system-message');
+
+                    // Reset UI
+                    turnCount = 0;
+                    updateTurnCounter();
+                    updateStatus("Debate completed! Start a new one.");
+                }
+            } catch (error) {
+                addMessage('System', "⚠️ Failed to complete debate.", 'system-message');
+            }
+
+            completeBtn.disabled = true;
+            completeBtn.textContent = "Complete Debate";
+        }
+
+        async function resetDebate() {
+            if (confirm('Are you sure you want to reset the current debate?')) {
+                try {
+                    await fetch('/reset_debate', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({})
+                    });
+
+                    // Clear chat
+                    document.getElementById('chatbox').innerHTML = '';
+                    document.getElementById('rating-display').style.display = 'none';
+
+                    // Reset counters
+                    turnCount = 0;
+                    updateTurnCounter();
+                    updateStatus("Ready to debate");
+
+                    // Disable complete button
+                    document.getElementById('complete-btn').disabled = true;
+
+                    // Show initial message
+                    addMessage('Bot', "👋 Hello! I'm your Debate Bot. Choose a topic and stance to begin.", 'bot-message');
+
+                } catch (error) {
+                    alert('Failed to reset debate');
+                }
+            }
+        }
+
+        async function showHistory() {
+            document.getElementById('historyModal').style.display = 'block';
+
+            try {
+                const response = await fetch('/get_debate_history');
+                const data = await response.json();
+
+                if (data.error) {
+                    document.getElementById('history-content').innerHTML = 'Failed to load history';
+                    return;
+                }
+
+                let historyHtml = '';
+                if (data.debates.length === 0) {
+                    historyHtml = '<p>No debates completed yet.</p>';
+                } else {
+                    data.debates.forEach(debate => {
+                        const date = new Date(debate.date).toLocaleDateString();
+                        historyHtml += `
+                            <div class="debate-item">
+                                <h4>${debate.topic}</h4>
+                                <p><strong>Your stance:</strong> ${debate.user_stance} | 
+                                   <strong>Bot stance:</strong> ${debate.bot_stance}</p>
+                                <p><strong>Turns:</strong> ${debate.turns} | 
+                                   <strong>Date:</strong> ${date}</p>
+                                <p><strong>Rating:</strong> ${debate.rating}/10</p>
+                                <p><em>${debate.explanation}</em></p>
+                            </div>
+                        `;
+                    });
+                }
+
+                document.getElementById('history-content').innerHTML = historyHtml;
+
+            } catch (error) {
+                document.getElementById('history-content').innerHTML = 'Failed to load history';
+            }
+        }
+
+        function closeHistory() {
+            document.getElementById('historyModal').style.display = 'none';
+        }
+
+        function showRating(rating, explanation) {
+            document.getElementById('rating-score').textContent = `Rating: ${rating}/10`;
+            document.getElementById('rating-explanation').textContent = explanation;
+            document.getElementById('rating-display').style.display = 'block';
+        }
+
+        function addMessage(sender, message, cls) {
+            const chatbox = document.getElementById('chatbox');
+            const msg = document.createElement('div');
+            msg.className = "chat-message " + cls;
+            msg.innerHTML = `<b>${sender}:</b> ${message}`;
+            chatbox.appendChild(msg);
+            chatbox.scrollTop = chatbox.scrollHeight;
+        }
+
+        function updateStatus(status) {
+            document.getElementById('status').textContent = status;
+        }
+
+        function updateTurnCounter() {
+            document.getElementById('turn-counter').textContent = `Turns: ${turnCount}`;
+        }
+
+        // Send message on Enter key
+        document.getElementById('user_input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('historyModal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // Initial greeting
+        window.onload = () => {
+            addMessage('Bot', "👋 Hello! I'm your Debate Bot Enhanced. Choose a topic and stance to begin. After a few exchanges, you can complete the debate to get an AI rating!", 'bot-message');
+        };
+    </script>
+</body>
+</html>
